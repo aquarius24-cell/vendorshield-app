@@ -1,0 +1,15 @@
+name": "VendorShield — Global Vendor Verification",
+  "short_name": "VendorShield",
+  "description": "Verify if any online store, social vendor, or product seller worldwide is legitimate before you pay.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
