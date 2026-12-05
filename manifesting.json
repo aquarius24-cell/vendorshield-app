@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>VendorShield — Global Vendor Trust Check</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --border: #23304d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 16px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 480px; padding-bottom: 40px; }
+    header { text-align: center; padding: 16px 0 20px; }
+    .badge { display: inline-block; background: rgba(16, 185, 129, 0.15); color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+    h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-top: 6px; line-height: 1.4; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border-radius: 12px; padding: 4px; margin-bottom: 16px; border: 1px solid var(--border); }
+    .tab-btn { background: transparent; border: none; color: var(--muted); padding: 10px; font-size: 14px; font-weight: 600; border-radius: 9px; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #052e16; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; margin-top: 14px; }
+    label:first-child { margin-top: 0; }
+    input, select, textarea { width: 100%; background: #0b1120; border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 12px; font-size: 15px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    textarea { resize: vertical; min-height: 76px; }
+    .btn { width: 100%; background: var(--primary); color: #052e16; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 700; margin-top: 18px; cursor: pointer; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .hidden { display: none; }
+    .score-box { text-align: center; padding: 16px; border-radius: 14px; background: #0b1120; border: 1px solid var(--border); margin-bottom: 14px; }
+    .score-num { font-size: 46px; font-weight: 900; line-height: 1; }
+    .risk-pill { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .LOW_RISK { color: var(--primary); }
+    .pill-LOW_RISK { background: rgba(16, 185, 129, 0.2); color: var(--primary); }
+    .CAUTION { color: var(--warn); }
+    .pill-CAUTION { background: rgba(245, 158, 11, 0.2); color: var(--warn); }
+    .HIGH_RISK { color: var(--danger); }
+    .pill-HIGH_RISK { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+    .rec { font-size: 14px; line-height: 1.5; margin-bottom: 14px; color: var(--text); }
+    .list-title { font-size: 13px; font-weight: 700; margin: 10px 0 6px; color: var(--muted); }
+    ul { padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+    li { margin-bottom: 4px; }
+    .flag-item { color: #fca5a5; }
+    .pos-item { color: #6ee7b7; }
+    footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">GLOBAL TRUST ENGINE</span>
+      <h1>VendorShield</h1>
+      <p class="subtitle">Check if any online store, social vendor, or seller worldwide is safe before you pay.</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tabVerify" onclick="switchTab('verify')">Verify Vendor</button>
+      <button class="tab-btn" id="tabReport" onclick="switchTab('report')">Report Scam</button>
+    </div>
+
+    <div id="verifyPanel" class="card">
+      <label for="platform">Where is the vendor selling?</label>
+      <select id="platform">
+        <option value="website">Website / Online Store</option>
+        <option value="instagram">Instagram</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="tiktok">TikTok</option>
+        <option value="facebook">Facebook</option>
+        <option value="x">X (Twitter)</option>
+      </select>
+
+      <label for="identifier">Website URL, Social Handle, or Phone</label>
+      <input id="identifier" type="text" placeholder="e.g. asos.com, @store_handle, or +1234567890" />
+
+      <label for="payment">Requested Payment Method</label>
+      <select id="payment">
+        <option value="unknown">Not sure yet</option>
+        <option value="card_gateway">Card Checkout / Stripe / Paystack / Flutterwave</option>
+        <option value="paypal">PayPal (Goods & Services)</option>
+        <option value="escrow">Escrow Service</option>
+        <option value="pay_on_delivery">Pay on Delivery</option>
+        <option value="bank_transfer">Direct Bank / Wire Transfer</option>
+        <option value="zelle">Zelle / CashApp / Venmo Friends</option>
+        <option value="crypto">Cryptocurrency</option>
+        <option value="gift_card">Gift Card</option>
+      </select>
+
+      <label for="chatText">Paste Bio or Chat Message (Optional)</label>
+      <textarea id="chatText" placeholder="e.g. No refunds, payment validates order, promo ends in 1 hour..."></textarea>
+
+      <button class="btn" id="verifyBtn" onclick="verifyVendor()">Check Legitimacy</button>
+    </div>
+
+    <div id="resultCard" class="card hidden"></div>
+
+    <div id="reportPanel" class="card hidden">
+      <label for="repPlatform">Platform</label>
+      <select id="repPlatform">
+        <option value="website">Website / Online Store</option>
+        <option value="instagram">Instagram</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="tiktok">TikTok</option>
+        <option value="facebook">Facebook</option>
+        <option value="x">X (Twitter)</option>
+      </select>
+
+      <label for="repIdentifier">Scammer Website, Handle, or Number</label>
+      <input id="repIdentifier" type="text" placeholder="e.g. fake-deals.shop or @scam_page" />
+
+      <label for="repReason">What happened?</label>
+      <textarea id="repReason" placeholder="Describe the scam (e.g. took payment and never delivered)..."></textarea>
+
+      <button class="btn btn-danger" id="reportBtn" onclick="submitReport()">Submit Global Scam Report</button>
+      <p id="reportStatus" style="margin-top:12px; font-size:13px; color:#6ee7b7;"></p>
+    </div>
+
+    <footer>Tip: Tap Share &rarr; "Add to Home Screen" to install VendorShield as an app.</footer>
+  </div>
+
+  <script>
+    const API_BASE = "https://onrender.com";
+
+    function switchTab(tab) {
+      document.getElementById("tabVerify").classList.toggle("active", tab === "verify");
+      document.getElementById("tabReport").classList.toggle("active", tab === "report");
+      document.getElementById("verifyPanel").classList.toggle("hidden", tab !== "verify");
+      document.getElementById("reportPanel").classList.toggle("hidden", tab !== "report");
+      if (tab === "report") document.getElementById("resultCard").classList.add("hidden");
+    }
+
+    async function verifyVendor() {
+      const identifier = document.getElementById("identifier").value.trim();
+      if (!identifier) { alert("Please enter a website URL, handle, or phone number."); return; }
+
+      const btn = document.getElementById("verifyBtn");
+      const resultCard = document.getElementById("resultCard");
+      btn.disabled = true;
+      btn.textContent = "Scanning global signals...";
+      resultCard.classList.add("hidden");
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier,
+            platform: document.getElementById("platform").value,
+            payment_method: document.getElementById("payment").value,
+            bio_or_chat_text: document.getElementById("chatText").value
+          })
+        });
+        const data = await res.json();
+
+        const flagsHtml = data.flags.length
+          ? `<div class="list-title">Warning Flags</div><ul>${data.flags.map(f => `<li class="flag-item">${f}</li>`).join("")}</ul>`
+          : "";
+        const posHtml = data.positives.length
+          ? `<div class="list-title">Positive Signals</div><ul>${data.positives.map(p => `<li class="pos-item">${p}</li>`).join("")}</ul>`
+          : "";
+
+        resultCard.innerHTML = `
+          <div class="score-box">
+            <div style="font-size:13px; color:#94a3b8; margin-bottom:6px;">Target: <strong>${data.normalized_target}</strong></div>
+            <div class="score-num ${data.risk_level}">${data.trust_score}%</div>
+            <div class="risk-pill pill-${data.risk_level}">${data.risk_level.replace("_", " ")}</div>
+          </div>
+          <p class="rec">${data.recommendation}</p>
+          ${flagsHtml}
+          ${posHtml}
+        `;
+        resultCard.classList.remove("hidden");
+      } catch (err) {
+        alert("Could not reach VendorShield server. Please check your connection and try again.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Check Legitimacy";
+      }
+    }
+
+    async function submitReport() {
+      const identifier = document.getElementById("repIdentifier").value.trim();
+      const reason = document.getElementById("repReason").value.trim();
+      if (!identifier || !reason) { alert("Please fill in both the vendor and what happened."); return; }
+
+      const btn = document.getElementById("reportBtn");
+      const status = document.getElementById("reportStatus");
+      btn.disabled = true;
+      btn.textContent = "Submitting report...";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/report`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier,
+            platform: document.getElementById("repPlatform").value,
+            reason
+          })
+        });
+        const data = await res.json();
+        status.textContent = `${data.message} (Total reports for ${data.normalized_target}: ${data.total_reports})`;
+        document.getElementById("repIdentifier").value = "";
+        document.getElementById("repReason").value = "";
+      } catch (err) {
+        alert("Failed to submit report. Please try again.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Global Scam Report";
+      }
+    }
+  </script>
+</body>
+</html>
