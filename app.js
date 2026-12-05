@@ -16,7 +16,6 @@ function setLanguage(lang){
   const d = I18N[currentLang];
   document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.getAttribute("data-i18n"); if(d[k]) el.textContent = d[k]; });
 }
-
 const REGIONAL_PARTNERS = {
   NG:{label:"Nigeria",links:[{text:"Pay Safely with Escrow (Vesicash)",url:"https://vesicash.com",primary:true},{text:"Shop Verified on Jumia Nigeria",url:"https://jumia.com.ng",primary:false},{text:"Shop Verified on Konga",url:"https://konga.com",primary:false},{text:"Shop Global on AliExpress",url:"https://aliexpress.com",primary:false}]},
   UK_EU:{label:"UK & Europe",links:[{text:"Pay Safely with Escrow.com",url:"https://escrow.com",primary:true},{text:"Shop Verified on Amazon UK",url:"https://amazon.co.uk",primary:false},{text:"Shop Verified on eBay",url:"https://ebay.co.uk",primary:false},{text:"Shop Global on AliExpress",url:"https://aliexpress.com",primary:false}]},
@@ -39,61 +38,6 @@ function switchTab(tab){
   document.getElementById("reportPanel").classList.toggle("hidden", tab!=="report");
   if(tab==="report") document.getElementById("resultCard").classList.add("hidden");
 }
-
-async function verifyVendor(){
-  const identifier = document.getElementById("identifier").value.trim();
-  if(!identifier){ alert("Please enter a website URL, handle, or phone number."); return; }
-  const d = I18N[currentLang], btn = document.getElementById("verifyBtn"), card = document.getElementById("resultCard");
-  btn.disabled = true; btn.textContent = d.scanning; card.classList.add("hidden");
-  try{
-    const res = await fetch(`${API_BASE}/api/v1/verify`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifier,platform:document.getElementById("platform").value,payment_method:document.getElementById("payment").value,bio_or_chat_text:document.getElementById("chatText").value})});
-    const data = await res.json();
-    const flagsHtml = data.flags.length ? `<div class="list-title">Warning Flags</div><ul>${data.flags.map(f=>`<li class="flag-item">${f}</li>`).join("")}</ul>` : "";
-    const posHtml = data.positives.length ? `<div class="list-title">Positive Signals</div><ul>${data.positives.map(p=>`<li class="pos-item">${p}</li>`).join("")}</ul>` : "";
-    let protectHtml = "";
-    if(data.risk_level==="CAUTION" || data.risk_level==="HIGH_RISK"){
-      const region = detectUserRegion(data.normalized_target);
-      const btns = region.links.map(i=>`<a class="action-link ${i.primary?"action-primary":"action-secondary"}" href="${i.url}" target="_blank" rel="noopener">${i.text}</a>`).join("");
-      protectHtml = `<div class="protect-box"><div class="protect-header"><span class="protect-title">${d.protectTitle}</span><span class="region-tag">${region.label}</span></div><p class="protect-sub">${d.protectSub}</p>${btns}</div>`;
-    }
-    card.innerHTML = `<div class="score-box"><div style="font-size:13px;color:#94a3b8;margin-bottom:6px">Target: <strong>${data.normalized_target}</strong></div><div class="score-num ${data.risk_level}">${data.trust_score}%</div><div class="risk-pill pill-${data.risk_level}">${data.risk_level.replace("_"," ")}</div></div><p class="rec">${data.recommendation}</p>${flagsHtml}${posHtml}${protectHtml}`;
-    card.classList.remove("hidden");
-  }catch(e){ alert("Could not reach VendorShield server. Please try again."); }
-  finally{ btn.disabled = false; btn.textContent = d.btnVerify; }
-}
-
-async function submitReport(){
-  const identifier = document.getElementById("repIdentifier").value.trim(), reason = document.getElementById("repReason").value.trim();
-  if(!identifier || !reason){ alert("Please fill in both fields."); return; }
-  const btn = document.getElementById("reportBtn"), status = document.getElementById("reportStatus");
-  btn.disabled = true;
-  try{
-    const res = await fetch(`${API_BASE}/api/v1/report`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifier,platform:document.getElementById("repPlatform").value,reason})});
-    const data = await res.json();
-    status.textContent = `${data.message} (Total reports for ${data.normalized_target}: ${data.total_reports})`;
-const REGIONAL_PARTNERS = {
-  NG:{label:"Nigeria",links:[{text:"Pay Safely with Escrow (Vesicash)",url:"https://vesicash.com",primary:true},{text:"Shop Verified on Jumia Nigeria",url:"https://jumia.com.ng",primary:false},{text:"Shop Verified on Konga",url:"https://konga.com",primary:false},{text:"Shop Global on AliExpress",url:"https://aliexpress.com",primary:false}]},
-  UK_EU:{label:"UK & Europe",links:[{text:"Pay Safely with Escrow.com",url:"https://escrow.com",primary:true},{text:"Shop Verified on Amazon UK",url:"https://amazon.co.uk",primary:false},{text:"Shop Verified on eBay",url:"https://ebay.co.uk",primary:false},{text:"Shop Global on AliExpress",url:"https://aliexpress.com",primary:false}]},
-  GLOBAL:{label:"Global",links:[{text:"Pay Safely with Escrow.com",url:"https://escrow.com",primary:true},{text:"Shop Verified on Amazon",url:"https://amazon.com",primary:false},{text:"Shop Verified on eBay",url:"https://ebay.com",primary:false},{text:"Shop Global on AliExpress",url:"https://aliexpress.com",primary:false}]}
-};
-
-function detectUserRegion(target){
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-  const lang = (navigator.language || "").toLowerCase();
-  const t = (target || "").toLowerCase();
-  if(tz.includes("Lagos") || lang.includes("-ng") || t.endsWith(".ng") || t.startsWith("+234")) return REGIONAL_PARTNERS.NG;
-  if(tz.startsWith("Europe/") || lang.includes("-gb") || t.endsWith(".co.uk") || t.endsWith(".de") || t.endsWith(".fr")) return REGIONAL_PARTNERS.UK_EU;
-  return REGIONAL_PARTNERS.GLOBAL;
-}
-
-function switchTab(tab){
-  document.getElementById("tabVerify").classList.toggle("active", tab==="verify");
-  document.getElementById("tabReport").classList.toggle("active", tab==="report");
-  document.getElementById("verifyPanel").classList.toggle("hidden", tab!=="verify");
-  document.getElementById("reportPanel").classList.toggle("hidden", tab!=="report");
-  if(tab==="report") document.getElementById("resultCard").classList.add("hidden");
-}
-
 async function verifyVendor(){
   const identifier = document.getElementById("identifier").value.trim();
   if(!identifier){ alert("Please enter a website URL, handle, or phone number."); return; }
